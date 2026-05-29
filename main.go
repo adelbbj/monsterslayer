@@ -1,8 +1,12 @@
 package main
 
 import (
+	"github.com/adelbbj/monsterslayer/actions"
 	"github.com/adelbbj/monsterslayer/interactions"
 )
+
+var currentRound = 0
+var gameRoundsData = []interactions.RoundData{}
 
 func main() {
 	startGame()
@@ -13,7 +17,7 @@ func main() {
 		winner = executeRound()
 	}
 
-	endGame()
+	endGame(winner)
 }
 
 func startGame() {
@@ -21,8 +25,51 @@ func startGame() {
 }
 
 func executeRound() string {
-	// Implementation for executing a round
-	return "" // Return the winner of the round
+	currentRound++
+	isSpecialRound := currentRound%3 == 0
+
+	interactions.ShowAvailableActions(isSpecialRound)
+	userChoice := interactions.GetPlayerChoice(isSpecialRound)
+
+	var playerAttackDamage int
+	var playerHealValue int
+	var monsterAttackDamage int
+
+	if userChoice == "ATTACK" {
+		playerAttackDamage = actions.AttackMonster(false)
+	} else if userChoice == "HEAL" {
+		playerHealValue = actions.HealPlayer()
+	} else {
+		playerAttackDamage = actions.AttackMonster(true)
+	}
+
+	monsterAttackDamage = actions.AttackPlayer()
+
+	monsterHealth, playerHealth := actions.GetHealthAmounts()
+
+	roundData := interactions.RoundData{
+		Action:              userChoice,
+		PlayerAttackDamage:  playerAttackDamage,
+		PlayerHealValue:     playerHealValue,
+		MonsterAttackDamage: monsterAttackDamage,
+		PlayerHealth:        playerHealth,
+		MonsterHealth:       monsterHealth,
+	}
+
+	gameRoundsData = append(gameRoundsData, roundData)
+
+	interactions.PrintRoundStatistics(&roundData)
+
+	if playerHealth <= 0 {
+		return "Monster Wins!"
+	} else if monsterHealth <= 0 {
+		return "Player Wins!"
+	}
+
+	return ""
 }
 
-func endGame() {}
+func endGame(winner string) {
+	interactions.DeclareWinner(winner)
+	interactions.WriteLogFile(&gameRoundsData)
+}
